@@ -101,7 +101,6 @@ def handle_load_history(data):
         .limit(current_app.config["MESSAGES_PER_CHAT"])
     )
 
-    # BUG FIX: Forced conversion into a mutable list to let Python safely reverse order
     older_messages = list(db.session.scalars(query).all())
     older_messages.reverse()
 

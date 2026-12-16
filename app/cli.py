@@ -5,8 +5,6 @@ from flask import Blueprint
 
 bp = Blueprint('cli', __name__, cli_group=None)
 
-#Flask Babel Command Line Tools
-
 @bp.cli.group()
 def translate():
 	"""Translation and localization comands."""

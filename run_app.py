@@ -9,4 +9,3 @@ app = create_app()
 @app.shell_context_processor
 def make_shell_context():
     return {'sa': sa, 'so': so, 'db': db, 'User': User, 'Book' : Book, 'Comment' : Comment, 'Message': Message, 'Notification': Notification, 'Task': Task}
-

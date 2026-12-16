@@ -1,14 +1,15 @@
 from app import create_app
 from app import db
 from app.models import Task
-# import rq 
 
 app = create_app()
 app.app_context.push()
 
 def _set_task_progress(progress):
-	if not app.config('REDIS_URL'):
+	if not app.config.get('REDIS_URL'):
 		return
+
+	import rq
 
 	job = rq.get_current_job()
 	if job:

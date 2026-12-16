@@ -3,6 +3,9 @@ from flask import render_template, current_app
 from flask_babel import _
 
 def send_password_reset_email(user):
+	if current_app.config["MAIL_SERVER"] is None:
+		return 
+	
 	token = user.get_reset_password_token()
 	send_email(
 				_('[BookBound] - Reset Password'),

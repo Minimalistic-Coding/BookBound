@@ -1,4 +1,4 @@
-from flask import render_template, flash, redirect, url_for, request
+from flask import render_template, flash, redirect, url_for, request, current_app, abort
 from urllib.parse import urlsplit
 from flask_login import current_user, login_user, logout_user, login_required
 from flask_babel import _
@@ -8,8 +8,6 @@ from app.blueprints.auth import bp
 from app.blueprints.auth.forms import LoginForm, RegistrationForm, ResetPasswordRequestForm, ResetPasswordForm
 from app.models import User
 from app.blueprints.auth.email import send_password_reset_email
-
-# ------------------------------------------ Login/Sigup Functions ---------------------------------------------------------
 
 @bp.route('/login', methods=["GET", "POST"])
 def login():
@@ -36,15 +34,11 @@ def login():
 
     return render_template('login.html', title=_("Sign In"), form=form)
 
-# ------------------------------------------ <------> ---------------------------------------------------------
-
 @bp.route('/logout')
 @login_required
 def logout():
     logout_user()
     return redirect(url_for('main.index'))
-
-# ------------------------------------------ <------> ---------------------------------------------------------
 
 @bp.route('/register', methods=["GET", "POST"])
 def register():
@@ -63,10 +57,11 @@ def register():
 
     return render_template("register.html", title=_("Register"), form=form)
 
-# ------------------------------------------ EMAIL FUNCTIONS ---------------------------------------------------------
-
 @bp.route('/reset_password_request', methods=["POST", "GET"])
 def reset_password_request():
+    if current_app.config["MAIL_SERVER"] is None:
+        abort(404)
+
     if current_user.is_authenticated:
         return redirect(url_for('main.index'))
 
@@ -81,10 +76,11 @@ def reset_password_request():
 
     return render_template("reset_password_request.html", title=_("Reset Password"), form=form)
 
-# ------------------------------------------ <------> ---------------------------------------------------------
-
 @bp.route('/reset_password/<token>', methods=["GET", "POST"])
 def reset_password(token):
+    if current_app.config["MAIL_SERVER"] is None:
+        abort(404)
+
     if current_user.is_authenticated:
         return redirect(url_for('main.index'))
 

@@ -1,14 +1,10 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<!-- Viewport container that adapts to mobile virtual keyboards safely -->
 <div class="d-flex flex-column justify-content-between p-3" style="height: calc(100vh - 70px); max-height: calc(100vh - 70px); overflow: hidden; width: 100%;">
     
-    <!-- 1. Header Area: Back Arrow Link and Username Container -->
     <div class="d-flex align-items-center pb-2 mb-3 border-bottom border-secondary-subtle style-shrink-none">
-        <!-- Bootstrap Icons back arrow wrapping back to your inbox route -->
         <a href="{{ url_for('messenger.inbox') }}" class="btn btn-link text-dark p-0 me-3 transition-transform hover-scale" aria-label="{{ _('Back to inbox') }}">
-            <!-- FIXED: Corrected the broken SVG xmlns URL link framework attribute -->
             <svg xmlns="http://w3.org" width="26" height="26" fill="currentColor" class="bi bi-arrow-left-short" viewBox="0 0 16 16">
                 <path fill-rule="evenodd" d="M12 8a.5.5 0 0 1-.5.5H5.707l2.147 2.146a.5.5 0 0 1-.708.708l-3-3a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L5.707 7.5H11.5a.5.5 0 0 1 .5.5"/>
             </svg>
@@ -36,7 +32,7 @@
                     <div class="d-flex flex-column align-items-end align-self-end text-end message-bubble" data-msg-id="{{ msg.id }}" style="max-width: 75%; width: fit-content;">
                         <div class="bg-primary text-white py-2 px-3 rounded-4 shadow-sm fw-medium text-start d-inline-block break-word" style="width: fit-content;">{{ msg.body }}</div>
                         <small class="text-muted mt-1 px-1" style="font-size: 0.72rem;">
-                            <!-- WRAPPED FOR FLASK-BABEL: Renders localized timestamp configuration loops safely -->
+                        
                             {{ moment(msg.timestamp).format('LT') }}
                         </small>
                     </div>
@@ -45,7 +41,6 @@
                     <div class="d-flex flex-column align-items-start align-self-start text-start message-bubble" data-msg-id="{{ msg.id }}" style="max-width: 75%; width: fit-content;">
                         <div class="bg-light text-dark py-2 px-3 rounded-4 shadow-sm border border-light-subtle fw-medium text-start d-inline-block break-word" style="width: fit-content;">{{ msg.body }}</div>
                         <small class="text-muted mt-1 px-1" style="font-size: 0.72rem;">
-                            <!-- WRAPPED FOR FLASK-BABEL: Consistent localized time conversions -->
                             {{ moment(msg.timestamp).format('LT') }}
                         </small>
                     </div>
@@ -53,7 +48,6 @@
 
             {% endfor %}
         {% else %}
-            <!-- Layout placeholder for clean chat history slates -->
             <div id="empty-placeholder" class="text-center my-auto py-5 text-muted opacity-75">
                 <span class="display-5 mb-2 d-block">👋</span>
                 <p class="mb-0 fw-medium">{{ _('This is the start of your message history with %(username)s.', username=user.username) }}</p>
@@ -62,7 +56,6 @@
 
     </div>
 
-    <!-- 3. Bottom Text Message Input Bar View -->
     <div class="input-group input-group-lg style-shrink-none">
         <input type="text" 
                id="message-input"
@@ -75,9 +68,6 @@
 
 </div>
 
-
-
-<!-- Load the Socket.io client library bundle -->
 <script src="https://cdn.socket.io/4.8.3/socket.io.min.js"></script>
 
 <script>
@@ -94,14 +84,12 @@
         chatWindow.scrollTop = chatWindow.scrollHeight;
     }
 
-    // Connection Object Setup
     const socket = io(window.location.origin, {
         query: {
             token: secureToken
         }
     });
 
-    // Connecting to Server
     socket.on('connect', () => {
         msgInput.disabled = false;
         sendBtn.disabled = false;
@@ -157,7 +145,6 @@
     sendBtn.addEventListener('click', sendMessage);
 
     msgInput.addEventListener('keydown', (e) => {
-    // Only send if Enter is pressed WITHOUT holding Shift
     if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault(); 
             sendMessage();
@@ -187,7 +174,6 @@
         msgcontainerDiv.appendChild(msgDiv);
         msgcontainerDiv.appendChild(msgTime);
 
-        // const bubbleHtml = createMessageBubble(data.id, data.body, data.timestamp, isMe);
         return msgcontainerDiv;
     }
 
@@ -248,7 +234,6 @@
         white-space: pre-wrap;
     }
 
-    /* CRITICAL FIX: Explicitly prevents the header and input boxes from shrinking or collapsing */
     .style-shrink-none {
         flex-shrink: 0 !important;
     }
@@ -259,11 +244,11 @@
 
     /* HIDES SCROLLBAR COMPLETELY across PC and Mobile Engines */
     .hide-scrollbar {
-        -ms-overflow-style: none;  /* Internet Explorer / Edge */
-        scrollbar-width: none;  /* Firefox */
+        -ms-overflow-style: none; 
+        scrollbar-width: none; 
     }
     .hide-scrollbar::-webkit-scrollbar {
-        display: none; /* Safari and Chrome (Mobile and Desktop) */
+        display: none; 
     }
 </style>
 {% endblock %}

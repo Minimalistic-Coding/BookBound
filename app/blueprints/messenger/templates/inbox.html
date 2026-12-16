@@ -3,10 +3,7 @@
 {% block content %}
 <div class="container py-4 py-md-5">
     <div class="row">
-        <!-- Full edge-to-edge layout across the entire screen na on PC -->
         <div class="col-12">
-
-            <!-- Section Header -->
             <div class="mb-5 pb-3 border-bottom border-light-subtle d-flex align-items-center">
                 <h1 class="fw-black text-dark m-0 tracking-tight" style="font-size: clamp(1.8rem, 4vw, 2.8rem);">
                     {{ _('Chats') }}
@@ -20,11 +17,8 @@
             <div class="d-flex flex-column gap-3">
                 {% if inbox_data %}
                     {% for item in inbox_data %}
-                        <!-- Row (Clicking anywhere triggers native browser routing to the chat page) -->
                         <div class="d-flex align-items-center py-3 px-2 px-md-3 chat-row position-relative"
                              onclick="if(!event.target.closest('.no-row-click')) window.location.href='{{ url_for('messenger.chat', username=item.user.username) }}';">
-                            
-                            <!-- Avatar (Added .no-row-click so clicking it doesn't fight with the avatar's native events) -->
                             <div class="avatar-wrapper me-3 flex-shrink-0 no-row-click">
                                 <img src="{{ url_for('user.static', filename='avatars/' + item.user.avatar_id|string + '.svg') }}" 
                                      alt="{{ _('%(username)s\'s avatar', username=item.user.username) }}"
@@ -32,11 +26,9 @@
                                      loading="lazy">
                             </div>
                             
-                            <!-- Content Box -->
                             <div class="flex-grow-1 min-w-0">
                                 <div class="d-flex justify-content-between align-items-baseline mb-1">
                                     
-                                    <!-- Username Header (Wrapped in .no-row-click to fully preserve your popover hover listener) -->
                                     <h2 class="mb-0 text-truncate chat-name no-row-click">
                                         <a href="{{ url_for('user.user_profile', username=item.user.username) }}" 
                                            class="fw-bold text-dark text-decoration-none user_popup"
@@ -45,7 +37,6 @@
                                         </a>
                                     </h2>
                                     
-                                    <!-- Timestamp Grid Frame -->
                                     <small class="text-muted flex-shrink-0 ms-2 chat-time fw-medium">
                                         {{ moment(item.msg.timestamp).fromNow() }}
                                     </small>
@@ -63,7 +54,6 @@
                         </div>
                     {% endfor %}
                 {% else %}
-                    <!-- Empty State Fallback -->
                     <div class="text-center py-5 my-4">
                         <div class="mb-4 empty-icon" style="font-size: 4rem; line-height: 1;">💬</div>
                         <h4 class="text-dark fw-bold mb-2">{{ _('No conversations yet') }}</h4>
@@ -78,7 +68,6 @@
     </div>
 </div>
 
-<!-- Styles Parameters Config -->
 <style>
     /* ---------- Typography & Spacing ---------- */
     .tracking-tight { letter-spacing: -0.03em; }

@@ -1,13 +1,24 @@
-#Virtual Environments
+# Virtual Environments
 .venv/
 venv/
 
-#Python Cache
+# Python Cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 
-#Environment Variables
+# Environment Variables & Local Secrets
 .env
+.env.*
 
+# Logs & Local Test Scripts
 logs/
 test.py
+
+# Local Database & Flask Instance Folder
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+minimalistic-coding-bookbound-8a5edab282632443.txt

@@ -1,5 +1,4 @@
-from flask import render_template, flash, redirect, url_for, request
-from flask import g, session, current_app
+from flask import render_template, flash, redirect, url_for, request, g, session, current_app
 from app import db
 from app.blueprints.user import bp
 from app.models import User, Comment
@@ -12,10 +11,8 @@ import sqlalchemy as sa
 
 @bp.before_request
 def before_request():
-    if current_user.is_authenticated:
+    if current_user.is_authenticated and current_app.elasticsearch is not None:
         g.search_form = SearchForm()
-
-# ------------------------------------------ PROFILE VIEW FUNCTIONS ---------------------------------------------------------
 
 @bp.route('/<username>')
 @login_required
@@ -36,8 +33,6 @@ def user_popup(username):
     form = EmptyForm()
     return render_template('user_popup.html', user=user, form=form)
 
-# ------------------------------------------ <------> ---------------------------------------------------------
-
 @bp.route('/edit_profile', methods=["GET", "POST"])
 @login_required
 def edit_profile():
@@ -51,7 +46,6 @@ def edit_profile():
         if avatar_id:
             current_user.avatar_id = avatar_id
 
-        #Set Language Preference
         selected_lang = form.language.data
         if selected_lang in current_app.config["LANGUAGES"]:
             session['language'] = selected_lang
@@ -65,8 +59,6 @@ def edit_profile():
         form.language.data = session.get('language', 'en')
 
     return render_template('edit_profile.html', title=_("Edit Profile"), form=form)
-
-# ------------------------------------------ FOLLOWING FUNCTIONS ---------------------------------------------------------
 
 @bp.route('/follow/<username>', methods=["POST"])
 @login_required
@@ -90,8 +82,6 @@ def follow(username):
         return redirect(url_for('user.user_profile', username=username))
     else:
         return redirect(url_for('main.index'))
-
-# ------------------------------------------ <------> ---------------------------------------------------------
 
 @bp.route('/unfollow/<username>', methods=["POST"])
 @login_required

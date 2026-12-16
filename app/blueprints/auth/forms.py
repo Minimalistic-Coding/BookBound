@@ -6,16 +6,12 @@ import sqlalchemy as sa
 from app import db
 from app.models import User
 
-# ------------------------------------------ <------> ---------------------------------------------------------
-
 class LoginForm(FlaskForm):
 
     username = StringField(_l('Username'), validators=[DataRequired()])
     password = PasswordField(_l('Password'), validators=[DataRequired()])
     remember_me = BooleanField(_l('Remember Me'))
     submit = SubmitField(_l('Sign in'))
-
-# ------------------------------------------ <------> ---------------------------------------------------------
 
 class RegistrationForm(FlaskForm):
 
@@ -39,13 +35,9 @@ class RegistrationForm(FlaskForm):
         if user is not None:
             raise ValidationError(_('Please use different Email!'))
 
-# ------------------------------------------ <------> ---------------------------------------------------------
-
 class ResetPasswordRequestForm(FlaskForm):
     email = StringField(_l('Email'), validators=[DataRequired(), Email()])
     submit = SubmitField(_l('Request Password Reset'))
-
-# ------------------------------------------ <------> ---------------------------------------------------------
 
 class ResetPasswordForm(FlaskForm):
     password = PasswordField(_l('Password'), validators=[DataRequired()])

@@ -3,8 +3,6 @@ from flask import render_template, request
 from app.blueprints.errors import bp
 from app.blueprints.api.errors import error_response as api_error_response
 
-# ------------------------------------------ ERROR HANDLING FUNCTIONS ---------------------------------------------------------
-
 def wants_json_response():
     return request.accept_mimetypes['application/json'] >= request.accept_mimetypes['text/html']
 

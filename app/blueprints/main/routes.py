@@ -1,5 +1,4 @@
-from flask import render_template, flash, redirect, url_for, request
-from flask import g, current_app
+from flask import render_template, flash, redirect, url_for, request, g, current_app
 from app import db
 from app.blueprints.main import bp
 from app.blueprints.main.forms import CommentForm, SearchForm
@@ -10,17 +9,14 @@ from flask_login import login_required, current_user
 import sqlalchemy as sa
 from datetime import datetime, timezone
 
-# ------------------------------------------ GENERAL FUNCTIONS ---------------------------------------------------------
-
 @bp.before_request
 def before_request():
     if current_user.is_authenticated:
         current_user.last_seen = datetime.now(timezone.utc)
         db.session.commit()
-        g.search_form = SearchForm()
+        if current_app.elasticsearch is not None:
+            g.search_form = SearchForm()
     g.locale = str(get_locale())
-
-# ------------------------------------------ HOME VIEW FUNCTIONS ---------------------------------------------------------
 
 @bp.route('/')
 @bp.route('/index')
@@ -40,7 +36,7 @@ def search():
     if search_type == 'books':
         results, total = Book.search(g.search_form.q.data, page, current_app.config['ITEMS_PER_PAGE'])
         template = 'search_book.html'
-    elif search_type == "users" and not user.is_authenticated:
+    elif search_type == "users" and not current_user.is_authenticated:
         return redirect('main.index')
     else:
         results, total = User.search(g.search_form.q.data, page, current_app.config['ITEMS_PER_PAGE'])
@@ -60,8 +56,6 @@ def notifications():
     notifications = db.session.scalar(query)
     return [{'name': n.name, 'data': n.get_data(), 'timestamp': n.timestamp} for n in notifications]
 
-# ------------------------------------------ BOOK VIEW FUNCTIONS ---------------------------------------------------------
-
 @bp.route('/book/<int:book_id>')
 def book_detail(book_id):
     book = db.session.get(Book, book_id)
@@ -79,8 +73,6 @@ def book_detail(book_id):
 def book_popup(book_id):
     book = db.session.get(Book, book_id)
     return render_template('book_popup.html', book=book)
-
-# ------------------------------------------ COMMENT VIEW FUNCTIONS ---------------------------------------------------------
 
 @bp.route('/addcomment/<int:book_id>', methods=["POST"])
 @login_required
@@ -101,8 +93,6 @@ def add_comment(book_id):
     
     return redirect(current_page)
 
-# ------------------------------------------ COMMENT AJAX FUNCTIONS ---------------------------------------------------------
-
 @bp.route('/delete_comment/<int:comment_id>', methods=["POST"])
 @login_required
 def delete_comment(comment_id):
@@ -113,8 +103,6 @@ def delete_comment(comment_id):
         return {'success': True}
         
     return {'error': 'Not authorized'}, 403
-
-# ------------------------------------------ FEED VIEW FUNCTIONS ---------------------------------------------------------    
 
 @bp.route('/feed')
 @login_required

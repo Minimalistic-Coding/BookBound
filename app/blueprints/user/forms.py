@@ -6,8 +6,6 @@ import sqlalchemy as sa
 from app import db
 from app.models import User
 
-# ------------------------------------------ <------> ---------------------------------------------------------
-
 class EditProfileForm(FlaskForm):
 
     username = StringField(_l('Username'), validators=[DataRequired()])
@@ -32,8 +30,6 @@ class EditProfileForm(FlaskForm):
 
             if user is not None:
                 raise ValidationError(_('Please use different Username!'))
-    
-# ------------------------------------------ <------> ---------------------------------------------------------
 
 class EmptyForm(FlaskForm):
     submit = SubmitField('Submit') 

@@ -1,14 +1,7 @@
-# dialect://username:password@host:port/database
-# For MySQL
-# mysql://scott:tiger@localhost/project
-
 from flask import current_app, url_for
-from app import db
-from app import login
-from sqlalchemy import String, SmallInteger, Numeric, Text, ForeignKey
+from app import db, login
 import sqlalchemy as sa
 from decimal import Decimal
-from sqlalchemy.orm import mapped_column, Mapped, WriteOnlyMapped, relationship 
 import sqlalchemy.orm as so
 from typing import Optional
 from datetime import datetime, timezone, timedelta
@@ -18,20 +11,7 @@ import jwt
 from time import time 
 import json
 import secrets
-# import redis
-# import rq
 from app.search import add_to_index, remove_from_index, query_index
-"""
-{'name': 'Olio', 
-'price': 23.88, 
-'rating': 1, 
-'availabilty': 18, 
-'description': "Part fact, part fiction, Tyehimba Jess's much anticipated second book weaves sonnet, song, and narrative to examine the lives of mostly unrecorded African American performers directly before and after the Civil War up to World War I. Olio is an effort to understand how they met, resisted, complicated, co-opted, and sometimes defeated attempts to minstrelize them.So, while Part fact, part fiction, Tyehimba Jess's much anticipated second book weaves sonnet, song, and narrative to examine the lives of mostly unrecorded African American performers directly before and after the Civil War up to World War I. Olio is an effort to understand how they met, resisted, complicated, co-opted, and sometimes defeated attempts to minstrelize them.So, while I lead this choir, I still find thatI'm being led…I'm a missionarymending my faith in the midst of this flock…I toil in their fields of praise. When folks seethese freedmen stand and sing, they hear their Godspeak in tongues. These nine dark mouths sing shelter;they echo a hymn's haven from slavery's weather.Detroit native Tyehimba Jess' first book of poetry, leadbelly, was a winner of the 2004 National Poetry Series. Jess, a Cave Canem and NYU Alumni, has received fellowships from the Whiting Foundation, National Endowment for the Arts, Illinois Arts Council, and the Provincetown Fine Arts Work Center. Jess is also a veteran of the 2000 and 2001 Green Mill Poetry Slam Team. He exhibited his poetry 
-at the 2011 TEDxNashville Conference. Jess is an Associate Professor of English at College of Staten Island. ", 
-'cover': 'https://books.toscrape.com/media/cache/b1/0e/b10eabab1e1c811a6d47969904fd5755.jpg'}
-"""
-
-# ------------------------------------------ Mixin Classes ---------------------------------------------------------
 
 class PaginatedAPIMixin(object):
     @staticmethod
@@ -110,8 +90,6 @@ class SearchableMixin:
 db.event.listen(db.session, 'before_commit', SearchableMixin.before_commit)
 db.event.listen(db.session, 'after_commit', SearchableMixin.after_commit)
 
-# ------------------------------------------ FOLLOWERS ASSOCIATION TABLE ---------------------------------------------------------
-
 followers = sa.Table(
 	"followers",
 	db.metadata,
@@ -119,22 +97,18 @@ followers = sa.Table(
 	sa.Column("followed_id", sa.Integer, sa.ForeignKey("users.id"), primary_key=True)
 )
 
-# ------------------------------------------ USER MODEL ---------------------------------------------------------
-
 class User(PaginatedAPIMixin, UserMixin, SearchableMixin, db.Model):
 
 	__searchable__ = ['username']
 	__tablename__ = "users"
 
-	# <-------------------- User Attributes ------------------------------>
+	id: so.Mapped[int] = so.mapped_column(primary_key=True)
+	username: so.Mapped[str] = so.mapped_column(sa.String(64), unique=True, index=True)
+	email: so.Mapped[str] = so.mapped_column(sa.String(120), unique=True, index=True)
+	password_hash: so.Mapped[Optional[str]] = so.mapped_column(sa.String(256)) 
 
-	id: Mapped[int] = mapped_column(primary_key=True)
-	username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-	email: Mapped[str] = mapped_column(String(120), unique=True, index=True)
-	password_hash: Mapped[Optional[str]] = mapped_column(String(256)) 
-
-	token: Mapped[Optional[str]] = mapped_column(String(32), index=True, unique=True)
-	token_expiration: Mapped[Optional[datetime]]
+	token: so.Mapped[Optional[str]] = so.mapped_column(sa.String(32), index=True, unique=True)
+	token_expiration: so.Mapped[Optional[datetime]]
 
 	def set_password(self, password):
 		self.password_hash = generate_password_hash(password)
@@ -199,16 +173,14 @@ class User(PaginatedAPIMixin, UserMixin, SearchableMixin, db.Model):
 		db.session.add(n)
 		return n
 
-	about_me: Mapped[Optional[str]] = mapped_column(String(320))
-	last_seen: Mapped[Optional[datetime]] = mapped_column(default= lambda: datetime.now(timezone.utc))
-	avatar_id: Mapped[int] = mapped_column(default=1)
+	about_me: so.Mapped[Optional[str]] = so.mapped_column(sa.String(320))
+	last_seen: so.Mapped[Optional[datetime]] = so.mapped_column(default= lambda: datetime.now(timezone.utc))
+	avatar_id: so.Mapped[int] = so.mapped_column(default=1)
 
-	# <-------------------- Messages Support ------------------------------>
+	last_message_read_time: so.Mapped[Optional[datetime]]
 
-	last_message_read_time: Mapped[Optional[datetime]]
-
-	messages_sent: WriteOnlyMapped['Message'] = relationship(foreign_keys='Message.sender_id', back_populates='author')
-	messages_received: WriteOnlyMapped['Message'] = relationship(foreign_keys='Message.recipient_id', back_populates='recipient')
+	messages_sent: so.WriteOnlyMapped['Message'] = so.relationship(foreign_keys='Message.sender_id', back_populates='author')
+	messages_received: so.WriteOnlyMapped['Message'] = so.relationship(foreign_keys='Message.recipient_id', back_populates='recipient')
 
 	def unread_message_count(self):
 		last_read_time = self.last_message_read_time or datetime(1900, 1, 1)
@@ -217,21 +189,18 @@ class User(PaginatedAPIMixin, UserMixin, SearchableMixin, db.Model):
 
 		return db.session.scalar(sa.select(sa.func.count()).select_from(query.subquery()))
 
+	user_comments: so.WriteOnlyMapped['Comment'] = so.relationship(back_populates="author")
+	notifications: so.WriteOnlyMapped['Notification'] = so.relationship(back_populates="user")
+	tasks: so.WriteOnlyMapped['Task'] = so.relationship(back_populates="user")
 
-	# <-------------------- Relationship Attributes ------------------------------>
-
-	user_comments: WriteOnlyMapped['Comment'] = relationship(back_populates="author")
-	notifications: WriteOnlyMapped['Notification'] = relationship(back_populates="user")
-	tasks: WriteOnlyMapped['Task'] = relationship(back_populates="user")
-
-	following: WriteOnlyMapped['User'] = relationship(
+	following: so.WriteOnlyMapped['User'] = so.relationship(
 		secondary=followers,
 		primaryjoin=(followers.c.follower_id == id),
 		secondaryjoin=(followers.c.followed_id == id),
 		back_populates='followers'
 	)
 
-	followers: WriteOnlyMapped['User'] = relationship(
+	followers: so.WriteOnlyMapped['User'] = so.relationship(
 		secondary=followers,
 		primaryjoin=(followers.c.followed_id == id),
 		secondaryjoin=(followers.c.follower_id == id),
@@ -328,22 +297,20 @@ class User(PaginatedAPIMixin, UserMixin, SearchableMixin, db.Model):
 def load_user(id):
 	return db.session.get(User, int(id))
 
-# ------------------------------------------ BOOK MODEL ---------------------------------------------------------
-
 class Book(PaginatedAPIMixin, SearchableMixin, db.Model):
 
 	__searchable__ = ['title', 'description']
 	__tablename__ = "books"
 
-	id: Mapped[int] = mapped_column(primary_key=True)
-	title: Mapped[str] = mapped_column(String(450), nullable=False, unique=True)
-	price: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False)
-	rating: Mapped[int] = mapped_column(SmallInteger, default=0)
-	availability: Mapped[int] = mapped_column(SmallInteger)
-	description: Mapped[str] = mapped_column(Text, default="No Description Available for this Book!")
-	cover: Mapped[str] = mapped_column(String(500), nullable=False)
+	id: so.Mapped[int] = so.mapped_column(primary_key=True)
+	title: so.Mapped[str] = so.mapped_column(sa.String(450), nullable=False, unique=True)
+	price: so.Mapped[Decimal] = so.mapped_column(sa.Numeric(6, 2), nullable=False)
+	rating: so.Mapped[int] = so.mapped_column(sa.SmallInteger, default=0)
+	availability: so.Mapped[int] = so.mapped_column(sa.SmallInteger)
+	description: so.Mapped[str] = so.mapped_column(sa.Text, default="No Description Available for this Book!")
+	cover: so.Mapped[str] = so.mapped_column(sa.String(500), nullable=False)
 
-	book_comments: WriteOnlyMapped['Comment'] = relationship(back_populates='book')
+	book_comments: so.WriteOnlyMapped['Comment'] = so.relationship(back_populates='book')
 
 	def to_dict(self):
 		data = {
@@ -365,20 +332,18 @@ class Book(PaginatedAPIMixin, SearchableMixin, db.Model):
 	def __repr__(self):
 		return f"Book <{self.title}>"
 
-# ------------------------------------------ COMMENT MODEL ---------------------------------------------------------
-
 class Comment(db.Model):
 
 	__tablename__ = "comments"
 
-	id: Mapped[int] = mapped_column(primary_key=True)
-	body: Mapped[str] = mapped_column(String(1200))
-	timestamp: Mapped[datetime] = mapped_column(default= lambda: datetime.now(timezone.utc), index=True)
-	user_id: Mapped[int] = mapped_column(ForeignKey(User.id), index=True)
-	book_id: Mapped[int] = mapped_column(ForeignKey(Book.id), index=True)
+	id: so.Mapped[int] = so.mapped_column(primary_key=True)
+	body: so.Mapped[str] = so.mapped_column(sa.String(1200))
+	timestamp: so.Mapped[datetime] = so.mapped_column(default= lambda: datetime.now(timezone.utc), index=True)
+	user_id: so.Mapped[int] = so.mapped_column(sa.ForeignKey(User.id), index=True)
+	book_id: so.Mapped[int] = so.mapped_column(sa.ForeignKey(Book.id), index=True)
 
-	book: Mapped['Book'] = relationship(back_populates="book_comments")
-	author: Mapped['User'] = relationship(back_populates="user_comments")
+	book: so.Mapped['Book'] = so.relationship(back_populates="book_comments")
+	author: so.Mapped['User'] = so.relationship(back_populates="user_comments")
 
 	def to_dict(self):
 		data = {
@@ -397,53 +362,52 @@ class Comment(db.Model):
 	def __repr__(self):
 		return f"Comment <{self.id}, author={self.user_id}>"
 
-# ------------------------------------------ MESSAGING MODEL ---------------------------------------------------------
-
 class Message(db.Model):
 	__tablename__ = "messages"
 
-	id: Mapped[int] = mapped_column(primary_key=True)
+	id: so.Mapped[int] = so.mapped_column(primary_key=True)
 
-	sender_id: Mapped[int] = mapped_column(ForeignKey(User.id), index=True)
-	recipient_id: Mapped[int] = mapped_column(ForeignKey(User.id), index=True)
+	sender_id: so.Mapped[int] = so.mapped_column(sa.ForeignKey(User.id), index=True)
+	recipient_id: so.Mapped[int] = so.mapped_column(sa.ForeignKey(User.id), index=True)
 
-	body: Mapped[str] = mapped_column(String(2000))
-	timestamp: Mapped[datetime] = mapped_column(index=True, default=lambda: datetime.now(timezone.utc))
+	body: so.Mapped[str] = so.mapped_column(sa.String(2000))
+	timestamp: so.Mapped[datetime] = so.mapped_column(index=True, default=lambda: datetime.now(timezone.utc))
 
-	author: Mapped[User] = relationship(foreign_keys='Message.sender_id', back_populates='messages_sent')
-	recipient: Mapped[User] = relationship(foreign_keys='Message.recipient_id', back_populates='messages_received')
+	author: so.Mapped[User] = so.relationship(foreign_keys='Message.sender_id', back_populates='messages_sent')
+	recipient: so.Mapped[User] = so.relationship(foreign_keys='Message.recipient_id', back_populates='messages_received')
 
 	def __repr__(self):
 		return f"<Message {self.id}>"
 
-# ------------------------------------------ MESSAGING MODEL ---------------------------------------------------------
-
 class Notification(db.Model):
 	__tablename__ = "notifications"
 
-	id: Mapped[int] = mapped_column(primary_key=True)
-	name: Mapped[str] = mapped_column(String(128), index=True)
-	user_id: Mapped[int] = mapped_column(ForeignKey(User.id), index=True)
-	timestamp: Mapped[float] = mapped_column(index=True, default=time)
-	payload_json: Mapped[str] = mapped_column(sa.Text)
+	id: so.Mapped[int] = so.mapped_column(primary_key=True)
+	name: so.Mapped[str] = so.mapped_column(sa.String(128), index=True)
+	user_id: so.Mapped[int] = so.mapped_column(sa.ForeignKey(User.id), index=True)
+	timestamp: so.Mapped[float] = so.mapped_column(index=True, default=time)
+	payload_json: so.Mapped[str] = so.mapped_column(sa.Text)
 
-	user: Mapped[User] = relationship(back_populates="notifications")
+	user: so.Mapped[User] = so.relationship(back_populates="notifications")
 
 	def get_data(self):
 		return json.load(str(self.payload_json))
 
-# ------------------------------------------ BACKGROUND TASKS MODEL ---------------------------------------------------------
-
 class Task(db.Model):
-	id: Mapped[str] = mapped_column(String(36), primary_key=True)
-	name: Mapped[str] = mapped_column(String(128), index=True)
-	description: Mapped[Optional[str]] = mapped_column(String(128))
-	user_id: Mapped[int] = mapped_column(ForeignKey(User.id))
-	complete: Mapped[bool] = mapped_column(default=False)
+	id: so.Mapped[str] = so.mapped_column(sa.String(36), primary_key=True)
+	name: so.Mapped[str] = so.mapped_column(sa.String(128), index=True)
+	description: so.Mapped[Optional[str]] = so.mapped_column(sa.String(128))
+	user_id: so.Mapped[int] = so.mapped_column(sa.ForeignKey(User.id))
+	complete: so.Mapped[bool] = so.mapped_column(default=False)
 
-	user: Mapped[User] = relationship(back_populates="tasks")
+	user: so.Mapped[User] = so.relationship(back_populates="tasks")
 
 	def get_rq_job(self):
+		if not current_app.redis:
+			return None
+		else:
+			import rq
+			import redis
 		try:
 			rq_job = rq.job.Job.fetch(self.id, connection=current_app.redis)
 		except (redis.exceptions.RedisError, rq.exceptions.NoSuchJobError, ImportError):
@@ -453,5 +417,3 @@ class Task(db.Model):
 	def get_progress(self):
 		job = self.get_rq_job()
 		return job.meta.get('progress', 0) if job is not None else 100
-
-# ------------------------------------------ <------> ---------------------------------------------------------
