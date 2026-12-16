@@ -2,7 +2,7 @@ import os
 from config import Config
 from datetime import datetime, timezone, timedelta
 import unittest
-from app import db
+from app import db, create_app
 from app.models import User, Comment, Book
 
 class TestConfig(Config):

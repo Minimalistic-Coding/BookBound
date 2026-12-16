@@ -53,7 +53,7 @@ def notifications():
     since = request.args.get('since', 0.0, type=float)
     query = current_user.notifications.select().where(
         Notification.timestamp > since).order_by(Notification.timestamp.asc())
-    notifications = db.session.scalar(query)
+    notifications = db.session.scalars(query).all()
     return [{'name': n.name, 'data': n.get_data(), 'timestamp': n.timestamp} for n in notifications]
 
 @bp.route('/book/<int:book_id>')

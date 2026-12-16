@@ -1,8 +1,8 @@
-"""v1 working mvp
+"""v1 mvp working
 
-Revision ID: 464238fda117
+Revision ID: 2732bc8c3cfa
 Revises: 
-Create Date: 2026-12-16 15:10:30.573729
+Create Date: 2026-12-16 17:14:03.480842
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '464238fda117'
+revision = '2732bc8c3cfa'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -69,6 +69,21 @@ def upgrade():
     sa.ForeignKeyConstraint(['follower_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('follower_id', 'followed_id')
     )
+    op.create_table('messages',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('sender_id', sa.Integer(), nullable=False),
+    sa.Column('recipient_id', sa.Integer(), nullable=False),
+    sa.Column('body', sa.String(length=2000), nullable=False),
+    sa.Column('timestamp', sa.DateTime(), nullable=False),
+    sa.ForeignKeyConstraint(['recipient_id'], ['users.id'], ),
+    sa.ForeignKeyConstraint(['sender_id'], ['users.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    with op.batch_alter_table('messages', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_messages_recipient_id'), ['recipient_id'], unique=False)
+        batch_op.create_index(batch_op.f('ix_messages_sender_id'), ['sender_id'], unique=False)
+        batch_op.create_index(batch_op.f('ix_messages_timestamp'), ['timestamp'], unique=False)
+
     op.create_table('notifications',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('name', sa.String(length=128), nullable=False),
@@ -110,6 +125,12 @@ def downgrade():
         batch_op.drop_index(batch_op.f('ix_notifications_name'))
 
     op.drop_table('notifications')
+    with op.batch_alter_table('messages', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_messages_timestamp'))
+        batch_op.drop_index(batch_op.f('ix_messages_sender_id'))
+        batch_op.drop_index(batch_op.f('ix_messages_recipient_id'))
+
+    op.drop_table('messages')
     op.drop_table('followers')
     with op.batch_alter_table('comments', schema=None) as batch_op:
         batch_op.drop_index(batch_op.f('ix_comments_user_id'))

@@ -391,7 +391,7 @@ class Notification(db.Model):
 	user: so.Mapped[User] = so.relationship(back_populates="notifications")
 
 	def get_data(self):
-		return json.load(str(self.payload_json))
+		return json.loads(str(self.payload_json))
 
 class Task(db.Model):
 	id: so.Mapped[str] = so.mapped_column(sa.String(36), primary_key=True)

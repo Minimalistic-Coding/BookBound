@@ -7,9 +7,10 @@ def send_password_reset_email(user):
 		return 
 	
 	token = user.get_reset_password_token()
+	sender = admin[0] if (admin := current_app.config["ADMINS"]) is not None and len(admin) >= 1 else current_app.config.get("MAIL_USERNAME")
 	send_email(
 				_('[BookBound] - Reset Password'),
 				recipients=[user.email],
-				sender=current_app.config['ADMINS'][1],
+				sender=sender,
 				text_body=render_template('email_messages/reset_password.txt', user=user, token=token),
 				html_body=render_template('email_messages/reset_password.html', user=user, token=token))
